@@ -1,0 +1,71 @@
+name: Escaneo estático (SAST)
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sast:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      SEMGREP_VERSION: 1.95.0
+    steps:
+      - uses: actions/checkout@v4.2.2
+        with:
+          persist-credentials: false
+
+      - name: Metadatos de ejecución
+        run: |
+          mkdir -p reports
+          {
+            echo "fecha_utc: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            echo "semgrep: $SEMGREP_VERSION"
+            echo "run_url: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+            echo "commit: ${{ github.sha }}"
+          } | tee reports/metadata-sast.txt
+
+      - name: Instalar Semgrep (versión fija)
+        run: |
+          python3 -m venv .venv
+          . .venv/bin/activate
+          pip install -q "semgrep==${SEMGREP_VERSION}"
+
+      - name: Semgrep (reporte completo)
+        run: |
+          . .venv/bin/activate
+          semgrep scan app/ --config p/python --config p/owasp-top-ten \
+            --json --output reports/semgrep.json --metrics=off
+
+      - name: Semgrep (bloquea si hay severidad ERROR)
+        run: |
+          . .venv/bin/activate
+          semgrep scan app/ --config p/python --config p/owasp-top-ten \
+            --severity ERROR --error --metrics=off
+
+      - name: Hashes SHA-256
+        if: always()
+        run: bash scripts/hash.sh reports
+
+      - name: Verificar hashes
+        if: always()
+        run: (cd reports && sha256sum -c SHA256SUMS)
+
+      - name: Resumen
+        if: always()
+        run: |
+          {
+            echo "## Escaneo estático (Semgrep)"
+            echo '```'; cat reports/metadata-sast.txt; echo '```'
+            echo '```'; cat reports/SHA256SUMS; echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4.4.3
+        if: always()
+        with:
+          name: reportes-sast-${{ github.run_id }}
+          path: reports/
+          retention-days: 90

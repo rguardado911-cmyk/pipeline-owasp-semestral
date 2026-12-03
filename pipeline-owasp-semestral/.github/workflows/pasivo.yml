@@ -1,0 +1,96 @@
+name: Escaneo pasivo
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pasivo:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      ZAP_IMAGE: ghcr.io/zaproxy/zaproxy:2.16.1
+      GITLEAKS_VERSION: 8.21.2
+      TARGET: http://localhost:3000
+    steps:
+      - uses: actions/checkout@v4.2.2
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Levantar staging (app propia, efímera)
+        run: |
+          docker build -t tienda-api:ci ./app
+          docker run -d --name staging -p 3000:3000 tienda-api:ci
+          for i in $(seq 1 30); do curl -fs "$TARGET/health" >/dev/null && exit 0; sleep 2; done
+          docker logs staging; exit 1
+
+      - name: Verificar alcance
+        run: bash scripts/check-scope.sh "$TARGET"
+
+      - name: Metadatos de ejecución
+        run: |
+          mkdir -p reports && chmod 777 reports
+          cp openapi.yaml reports/openapi.yaml
+          {
+            echo "fecha_utc: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            echo "zap_image: $ZAP_IMAGE"
+            echo "gitleaks: $GITLEAKS_VERSION"
+            echo "run_url: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+            echo "commit: ${{ github.sha }}"
+          } | tee reports/metadata.txt
+
+      - name: Gitleaks (secretos)
+        run: |
+          curl -sSL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" | tar -xz gitleaks
+          ./gitleaks version | tee -a reports/metadata.txt
+          ./gitleaks detect --source . --report-format json --report-path reports/gitleaks.json --exit-code 1
+
+      - name: ZAP baseline web (pasivo)
+        run: |
+          docker run --rm --network host -v "$PWD/reports:/zap/wrk:rw" "$ZAP_IMAGE" \
+            zap-baseline.py -t "$TARGET" -J zap-baseline.json -r zap-baseline.html -I
+          docker run --rm "$ZAP_IMAGE" zap.sh -version | tee -a reports/metadata.txt
+
+      - name: ZAP API (OpenAPI, solo pasivo)
+        run: |
+          docker run --rm --network host -v "$PWD/reports:/zap/wrk:rw" "$ZAP_IMAGE" \
+            zap-api-scan.py -t openapi.yaml -f openapi -O "$TARGET" -S \
+            -J zap-api.json -r zap-api.html -I
+
+      - name: Pruebas de regresión de seguridad
+        run: |
+          python3 -m venv .venv
+          . .venv/bin/activate
+          pip install -q -r tests/requirements.txt
+          pytest tests -v --junitxml=reports/pytest.xml
+
+      - name: Umbrales (falla si hay alertas High)
+        run: python3 scripts/check-thresholds.py reports/zap-baseline.json reports/zap-api.json
+
+      - name: Hashes SHA-256
+        if: always()
+        run: bash scripts/hash.sh reports
+
+      - name: Verificar hashes
+        if: always()
+        run: (cd reports && sha256sum -c SHA256SUMS)
+
+      - name: Resumen
+        if: always()
+        run: |
+          {
+            echo "## Escaneo pasivo + regresiones"
+            echo '```'; cat reports/metadata.txt; echo '```'
+            echo "### SHA-256"; echo '```'; cat reports/SHA256SUMS; echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4.4.3
+        if: always()
+        with:
+          name: reportes-pasivo-${{ github.run_id }}
+          path: reports/
+          retention-days: 90

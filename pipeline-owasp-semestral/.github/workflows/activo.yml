@@ -1,0 +1,78 @@
+name: Escaneo activo
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  activo:
+    # Requiere aprobación humana: Settings > Environments > staging > Required reviewers
+    environment: staging
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      ZAP_IMAGE: ghcr.io/zaproxy/zaproxy:2.16.1
+      TARGET: http://localhost:3000
+    steps:
+      - uses: actions/checkout@v4.2.2
+        with:
+          persist-credentials: false
+
+      - name: Levantar staging (app propia, efímera)
+        run: |
+          docker build -t tienda-api:ci ./app
+          docker run -d --name staging -p 3000:3000 tienda-api:ci
+          for i in $(seq 1 30); do curl -fs "$TARGET/health" >/dev/null && exit 0; sleep 2; done
+          docker logs staging; exit 1
+
+      - name: Verificar alcance
+        run: bash scripts/check-scope.sh "$TARGET"
+
+      - name: Metadatos
+        run: |
+          mkdir -p reports && chmod 777 reports
+          cp openapi.yaml reports/openapi.yaml
+          {
+            echo "fecha_utc: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            echo "zap_image: $ZAP_IMAGE"
+            echo "run_url: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+            echo "aprobado_por_environment: staging"
+          } | tee reports/metadata.txt
+
+      - name: ZAP full scan web (activo)
+        run: |
+          docker run --rm --network host -v "$PWD/reports:/zap/wrk:rw" "$ZAP_IMAGE" \
+            zap-full-scan.py -t "$TARGET" -J zap-full.json -r zap-full.html -I
+          docker run --rm "$ZAP_IMAGE" zap.sh -version | tee -a reports/metadata.txt
+
+      - name: ZAP API (OpenAPI, activo)
+        run: |
+          docker run --rm --network host -v "$PWD/reports:/zap/wrk:rw" "$ZAP_IMAGE" \
+            zap-api-scan.py -t openapi.yaml -f openapi -O "$TARGET" \
+            -J zap-api-activo.json -r zap-api-activo.html -I
+
+      - name: Hashes SHA-256
+        if: always()
+        run: bash scripts/hash.sh reports
+
+      - name: Verificar hashes
+        if: always()
+        run: (cd reports && sha256sum -c SHA256SUMS)
+
+      - name: Resumen
+        if: always()
+        run: |
+          {
+            echo "## Escaneo activo"
+            echo '```'; cat reports/metadata.txt; echo '```'
+            echo '```'; cat reports/SHA256SUMS; echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4.4.3
+        if: always()
+        with:
+          name: reportes-activo-${{ github.run_id }}
+          path: reports/
+          retention-days: 90
