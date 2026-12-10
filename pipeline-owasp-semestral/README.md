@@ -8,5 +8,6 @@ Proyecto semestral — Universidad Tecnológica de Panamá.
 - `tests/`: pruebas de regresión de seguridad (un hallazgo corregido no puede volver).
 - `docs/`: acta de alcance, hallazgos, matriz OWASP Web/API, matriz CI/CD.
 - `evidencia/`: cuaderno de evidencias.
+-Prueba inicial del pipeline (diciembre 2026).
 
 Staging: contenedor efímero de `app/`. Producción fuera de alcance.
