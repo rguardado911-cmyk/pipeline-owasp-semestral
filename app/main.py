@@ -1,7 +1,7 @@
 """Tienda API — app de ejemplo para el semestral (se trata como app de producción).
 
-Contiene hallazgos reales a propósito:
-  H1 (A03/API8) SQL Injection en /api/products/search y /api/login
+Hallazgos reales a propósito:
+  H1 (A03/API8) SQL Injection en /api/products/search y /api/login  -> CORREGIDO
   H2 (A05/API8) Faltan cabeceras de seguridad
   H3 (A01/API1) IDOR: /api/users/<id> sin autenticación  (hallazgo abierto, documentado)
 """
@@ -62,10 +62,12 @@ def health():
 @app.get("/api/products/search")
 def search():
     q = request.args.get("q", "")
-    # H1: concatenación directa -> SQL Injection
-    sql = f"SELECT id, name, price FROM products WHERE name LIKE '%{q}%'"
+    # H1 corregido: consulta parametrizada
     try:
-        rows = db.execute(sql).fetchall()
+        rows = db.execute(
+            "SELECT id, name, price FROM products WHERE name LIKE '%' || ? || '%'",
+            (q,),
+        ).fetchall()
     except sqlite3.Error:
         return jsonify(error="error de consulta"), 500
     return jsonify([dict(r) for r in rows])
@@ -76,10 +78,12 @@ def login():
     data = request.get_json(silent=True) or {}
     email = data.get("email", "")
     pw = sha(data.get("password", ""))
-    # H1: concatenación directa -> SQL Injection
-    sql = f"SELECT id, email, role FROM users WHERE email='{email}' AND password='{pw}'"
+    # H1 corregido: consulta parametrizada
     try:
-        row = db.execute(sql).fetchone()
+        row = db.execute(
+            "SELECT id, email, role FROM users WHERE email=? AND password=?",
+            (email, pw),
+        ).fetchone()
     except sqlite3.Error:
         return jsonify(error="error de consulta"), 500
     if not row:
