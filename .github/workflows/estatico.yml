@@ -32,7 +32,7 @@ jobs:
         run: |
           python3 -m venv .venv
           . .venv/bin/activate
-          pip install -q "semgrep==${SEMGREP_VERSION}"
+          pip install -q "setuptools==75.6.0" "semgrep==${SEMGREP_VERSION}"
 
       - name: Semgrep (reporte completo)
         run: |
