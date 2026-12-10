@@ -2,7 +2,7 @@
 
 Hallazgos reales a propósito:
   H1 (A03/API8) SQL Injection en /api/products/search y /api/login  -> CORREGIDO
-  H2 (A05/API8) Faltan cabeceras de seguridad
+  H2 (A05/API8) Faltan cabeceras de seguridad                       -> CORREGIDO
   H3 (A01/API1) IDOR: /api/users/<id> sin autenticación  (hallazgo abierto, documentado)
 """
 import hashlib
@@ -100,7 +100,15 @@ def get_user(user_id):
     return jsonify(dict(row))
 
 
-# H2: no hay @app.after_request con cabeceras de seguridad (ver docs/hallazgos.md)
+# H2 corregido: cabeceras de seguridad en todas las respuestas
+@app.after_request
+def cabeceras_seguridad(resp):
+    resp.headers["X-Content-Type-Options"] = "nosniff"
+    resp.headers["X-Frame-Options"] = "DENY"
+    resp.headers["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'"
+    resp.headers["Cache-Control"] = "no-store"
+    return resp
+
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=3000)
