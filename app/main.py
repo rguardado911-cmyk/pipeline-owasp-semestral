@@ -62,12 +62,10 @@ def health():
 @app.get("/api/products/search")
 def search():
     q = request.args.get("q", "")
-    # H1 corregido: consulta parametrizada
+    # PRUEBA DE REGRESION: reintroduce el SQL Injection
+    sql = f"SELECT id, name, price FROM products WHERE name LIKE '%{q}%'"
     try:
-        rows = db.execute(
-            "SELECT id, name, price FROM products WHERE name LIKE '%' || ? || '%'",
-            (q,),
-        ).fetchall()
+        rows = db.execute(sql).fetchall()
     except sqlite3.Error:
         return jsonify(error="error de consulta"), 500
     return jsonify([dict(r) for r in rows])
