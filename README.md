@@ -9,5 +9,6 @@ Proyecto semestral — Universidad Tecnológica de Panamá.
 - `docs/`: acta de alcance, hallazgos, matriz OWASP Web/API, matriz CI/CD.
 - `evidencia/`: cuaderno de evidencias.
 -Prueba inicial del pipeline (diciembre 2026).
+-revision 01 12 del 12
 
 Staging: contenedor efímero de `app/`. Producción fuera de alcance.
