@@ -2,7 +2,7 @@
 
 **Proyecto:** Pipeline OWASP con GitHub Actions
 **Estudiante:** ISMA — Universidad Tecnológica de Panamá
-**Fecha:** ____ / ____ / 2026
+**Fecha:** __14__ / __12__ / 2026
 
 ## Objetivo autorizado
 - Staging: "Tienda API" (código propio, carpeta `app/`), contenedor efímero construido en el runner de GitHub Actions, `http://localhost:3000`.
