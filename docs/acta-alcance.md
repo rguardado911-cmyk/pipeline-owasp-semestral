@@ -16,4 +16,4 @@
 - Evidencia por ejecución: fecha UTC, versión del escáner, URL de la ejecución, SHA-256 de cada reporte.
 
 ## Firmas
-Estudiante: ____Ricardo Guardado_____________  Docente: ___Isacio Tamayo_________________
+Estudiante: ____Ricardo Guardado_____________  Docente: ___Isacio Tamayo________________
