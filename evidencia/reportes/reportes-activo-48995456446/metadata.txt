@@ -1,0 +1,13 @@
+fecha_utc: 2026-12-12T16:06:42Z
+zap_image: ghcr.io/zaproxy/zaproxy:2.16.1
+run_url: https://github.com/rguardado911-cmyk/pipeline-owasp-semestral/actions/runs/48995456446
+aprobado_por_environment: staging
+Found Java version 17.0.17
+Available memory: 15983 MB
+Using JVM args: -Xmx3995m
+495 [main] INFO  org.parosproxy.paros.Constant - Copying default configuration to /home/zap/.ZAP/config.xml
+610 [main] INFO  org.parosproxy.paros.Constant - Creating directory /home/zap/.ZAP/session
+611 [main] INFO  org.parosproxy.paros.Constant - Creating directory /home/zap/.ZAP/dirbuster
+611 [main] INFO  org.parosproxy.paros.Constant - Creating directory /home/zap/.ZAP/fuzzers
+612 [main] INFO  org.parosproxy.paros.Constant - Creating directory /home/zap/.ZAP/plugin
+2.16.1

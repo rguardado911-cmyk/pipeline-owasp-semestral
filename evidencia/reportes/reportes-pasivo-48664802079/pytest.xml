@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites><testsuite name="pytest" errors="0" failures="3" skipped="0" tests="5" time="0.092" timestamp="2026-12-10T22:42:09.336256+00:00" hostname="runnervmdxvd2"><testcase classname="tests.test_regresion" name="test_busqueda_normal" time="0.003" /><testcase classname="tests.test_regresion" name="test_login_valido" time="0.001" /><testcase classname="tests.test_regresion" name="test_regresion_h1_sqli_busqueda" time="0.001"><failure message="AssertionError: assert [{'id': 1, 'n...rice': 210.0}] == []&#10;  &#10;  Left contains 4 more items, first extra item: {'id': 1, 'name': 'Laptop', 'price': 899.0}&#10;  &#10;  Full diff:&#10;  - []&#10;  + [&#10;  +     {&#10;  +         'id': 1,&#10;  +         'name': 'Laptop',&#10;  +         'price': 899.0,&#10;  +     },&#10;  +     {&#10;  +         'id': 2,&#10;  +         'name': 'Mouse',&#10;  +         'price': 19.5,&#10;  +     },&#10;  +     {&#10;  +         'id': 3,&#10;  +         'name': 'Teclado',&#10;  +         'price': 45.0,&#10;  +     },&#10;  +     {&#10;  +         'id': 4,&#10;  +         'name': 'Monitor',&#10;  +         'price': 210.0,&#10;  +     },&#10;  + ]">client = &lt;FlaskClient &lt;Flask 'main'&gt;&gt;
+
+    def test_regresion_h1_sqli_busqueda(client):
+        r = client.get("/api/products/search", query_string={"q": "x%' OR 1=1 --"})
+&gt;       assert r.get_json() == []
+E       AssertionError: assert [{'id': 1, 'n...rice': 210.0}] == []
+E         
+E         Left contains 4 more items, first extra item: {'id': 1, 'name': 'Laptop', 'price': 899.0}
+E         
+E         Full diff:
+E         - []
+E         + [
+E         +     {
+E         +         'id': 1,
+E         +         'name': 'Laptop',
+E         +         'price': 899.0,
+E         +     },
+E         +     {
+E         +         'id': 2,
+E         +         'name': 'Mouse',
+E         +         'price': 19.5,
+E         +     },
+E         +     {
+E         +         'id': 3,
+E         +         'name': 'Teclado',
+E         +         'price': 45.0,
+E         +     },
+E         +     {
+E         +         'id': 4,
+E         +         'name': 'Monitor',
+E         +         'price': 210.0,
+E         +     },
+E         + ]
+
+tests/test_regresion.py:33: AssertionError</failure></testcase><testcase classname="tests.test_regresion" name="test_regresion_h1_sqli_login" time="0.001"><failure message="assert 200 == 401&#10; +  where 200 = &lt;WrapperTestResponse streamed [200 OK]&gt;.status_code">client = &lt;FlaskClient &lt;Flask 'main'&gt;&gt;
+
+    def test_regresion_h1_sqli_login(client):
+        r = client.post("/api/login", json={"email": "' OR 1=1 --", "password": "x"})
+&gt;       assert r.status_code == 401
+E       assert 200 == 401
+E        +  where 200 = &lt;WrapperTestResponse streamed [200 OK]&gt;.status_code
+
+tests/test_regresion.py:38: AssertionError</failure></testcase><testcase classname="tests.test_regresion" name="test_regresion_h2_cabeceras" time="0.001"><failure message="AssertionError: assert None == 'nosniff'&#10; +  where None = get('X-Content-Type-Options')&#10; +    where get = Headers([('Content-Type', 'application/json'), ('Content-Length', '16')]).get&#10; +      where Headers([('Content-Type', 'application/json'), ('Content-Length', '16')]) = &lt;WrapperTestResponse streamed [200 OK]&gt;.headers">client = &lt;FlaskClient &lt;Flask 'main'&gt;&gt;
+
+    def test_regresion_h2_cabeceras(client):
+        r = client.get("/health")
+&gt;       assert r.headers.get("X-Content-Type-Options") == "nosniff"
+E       AssertionError: assert None == 'nosniff'
+E        +  where None = get('X-Content-Type-Options')
+E        +    where get = Headers([('Content-Type', 'application/json'), ('Content-Length', '16')]).get
+E        +      where Headers([('Content-Type', 'application/json'), ('Content-Length', '16')]) = &lt;WrapperTestResponse streamed [200 OK]&gt;.headers
+
+tests/test_regresion.py:44: AssertionError</failure></testcase></testsuite></testsuites>
